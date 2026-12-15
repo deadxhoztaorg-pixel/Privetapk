@@ -3,328 +3,440 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZenCast Pass — Activation & Admin Console</title>
+  <title>ZenCast Pass</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --card: #131a26;
-      --card-2: #192232;
-      --border: #263248;
-      --text: #eef2f7;
-      --muted: #8b9bb4;
+      --bg: #080d19;
+      --card: #0f172a;
+      --card-2: #131f38;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --ok: #10b981;
-      --warn: #f59e0b;
+      --ok-bg: rgba(16, 185, 129, 0.14);
       --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 14px 16px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; margin-bottom: 14px; flex-wrap: wrap;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
     }
-    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
-    .brand p { font-size: 12px; color: var(--muted); }
-    .pill {
-      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
-      border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: rgba(245, 158, 11, 0.14); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .pill.ok { background: rgba(16, 185, 129, 0.14); color: var(--ok); border-color: rgba(16, 185, 129, 0.35); }
-    .pill.err { background: rgba(239, 68, 68, 0.14); color: var(--err); border-color: rgba(239, 68, 68, 0.35); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab-btn {
-      padding: 11px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--card); color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .wrap { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .card h2 { font-size: 15px; margin-bottom: 10px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+    h1, h2, h3 { margin: 0; font-weight: 700; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 17px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      width: fit-content; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+      background: var(--err-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);
+    }
+    .badge.ok {
+      background: var(--ok-bg); color: #6ee7b7; border-color: rgba(16,185,129,0.35);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
     input, select {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 14px;
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 14px;
     }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    button.primary {
-      margin-top: 12px; width: 100%; padding: 11px 14px; border-radius: 10px;
-      border: 0; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-weight: 600; font-size: 14px;
+      cursor: pointer;
     }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.primary:hover { background: var(--accent-hover); }
-    button.secondary {
-      margin-top: 8px; padding: 8px 12px; border-radius: 9px;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 12px; cursor: pointer;
-    }
+    button.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    button.small { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
     .msg {
-      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
-      background: var(--card-2); border: 1px solid var(--border); white-space: pre-wrap; word-break: break-word;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px;
+      background: var(--bg); border: 1px solid var(--border); white-space: pre-wrap; word-break: break-word;
     }
-    .hidden { display: none; }
-    .code-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg.ok { border-color: rgba(16,185,129,0.45); color: #a7f3d0; }
+    .msg.err { border-color: rgba(239,68,68,0.45); color: #fecaca; }
     .code-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border);
-      font-size: 13px; flex-wrap: wrap;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
     }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; background: rgba(59,130,246,0.18); color: #93c5fd; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .code-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--card-2); color: var(--muted); }
+    .pill.active { color: #6ee7b7; background: var(--ok-bg); }
+    .pill.revoked { color: #fca5a5; background: var(--err-bg); }
+    .hidden { display: none !important; }
+    .acct-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 13px;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div class="brand">
-        <h1>ZenCast Pass</h1>
-        <p id="endpointLabel">https://zencast.deadxhozta.org</p>
-      </div>
-      <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">VPS: CHECKING</span></div>
-    </header>
+    <div class="card">
+      <h1>ZenCast Pass</h1>
+      <div class="sub" id="endpointLabel">https://zencast.deadxhozta.org</div>
+      <div class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">VPS: OFFLINE</span></div>
+    </div>
 
     <div class="card">
-      <label for="baseUrl">VPS Server Endpoint</label>
-      <input id="baseUrl" type="url" value="https://zencast.deadxhozta.org" />
-      <button class="secondary" type="button" onclick="checkHealth()">Test VPS Connection</button>
+      <label for="endpointInput">VPS Server Endpoint</label>
+      <input id="endpointInput" type="url" value="https://zencast.deadxhozta.org" />
+      <button id="testBtn">Test VPS Connection</button>
     </div>
 
     <div class="tabs">
-      <button id="tabUser" class="tab-btn active" type="button" onclick="switchTab('user')">Redeem Pass</button>
-      <button id="tabAdmin" class="tab-btn" type="button" onclick="switchTab('admin')">Admin Login</button>
+      <button class="primary" id="tabUserBtn">User & Redeem</button>
+      <button id="tabAdminBtn">Admin Login</button>
     </div>
 
-    <section id="panelUser" class="card">
-      <h2>Redeem Activation Code</h2>
-      <label for="redeemCode">Activation Code</label>
-      <input id="redeemCode" type="text" placeholder="ZEN-XXXX-XXXX" />
-      <label for="deviceId">Device / HWID (Optional)</label>
-      <input id="deviceId" type="text" placeholder="honor-400" />
-      <button class="primary" type="button" onclick="redeemCode()">Activate Code</button>
-      <div id="userResult" class="msg hidden"></div>
-    </section>
+    <div id="userSection">
+      <div class="card">
+        <h2>Account (App, Windows & Linux)</h2>
+        <div id="signedOutBox">
+          <div class="row" style="margin-bottom:10px;">
+            <button id="modeLoginBtn" class="primary">Account Sign In</button>
+            <button id="modeSignupBtn">Create Account</button>
+          </div>
+          <label for="acctEmail">Account Email</label>
+          <input id="acctEmail" type="email" placeholder="user@example.com" />
+          <div style="height:10px;"></div>
+          <label for="acctPassword">Account Password</label>
+          <input id="acctPassword" type="password" placeholder="Enter password" />
+          <div style="height:10px;"></div>
+          <label for="acctHwid">Device / HWID</label>
+          <input id="acctHwid" type="text" value="honor-400" />
+          <div style="height:12px;"></div>
+          <button class="primary" id="acctSubmitBtn" style="width:100%;">Sign In to Account</button>
+        </div>
 
-    <section id="panelAdmin" class="hidden">
-      <div id="loginBox" class="card">
+        <div id="signedInBox" class="hidden">
+          <div class="acct-bar">
+            <div>
+              <div><strong id="curAcctEmail"></strong></div>
+              <div class="sub">Plan: <span id="curAcctPlan">Free</span> • HWID: <span id="curAcctHwid"></span></div>
+            </div>
+            <button class="small" id="acctLogoutBtn">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="acctMsg" class="msg hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>Redeem Activation Code</h2>
+        <label for="redeemCode">Activation Code</label>
+        <input id="redeemCode" type="text" placeholder="ZEN-XXXX-XXXX" />
+        <div style="height:10px;"></div>
+        <label for="redeemHwid">Device / HWID</label>
+        <input id="redeemHwid" type="text" value="honor-400" />
+        <div style="height:12px;"></div>
+        <button class="primary" id="redeemBtn">Activate Code</button>
+        <div id="redeemMsg" class="msg hidden"></div>
+      </div>
+    </div>
+
+    <div id="adminSection" class="hidden">
+      <div class="card" id="adminLoginCard">
         <h2>Admin Login</h2>
         <label for="adminEmail">Admin Email</label>
         <input id="adminEmail" type="email" value="admin@gmail.com" />
-        <label for="adminPass">Password</label>
-        <input id="adminPass" type="password" value="admin123" />
-        <button class="primary" type="button" onclick="adminLogin()">Sign In</button>
-        <div id="loginResult" class="msg hidden"></div>
+        <div style="height:10px;"></div>
+        <label for="adminPassword">Password</label>
+        <input id="adminPassword" type="password" placeholder="admin123" />
+        <div style="height:12px;"></div>
+        <button class="primary" id="adminLoginBtn">Sign In</button>
+        <div id="adminLoginMsg" class="msg hidden"></div>
       </div>
 
-      <div id="consoleBox" class="hidden">
+      <div id="adminDashboard" class="hidden">
         <div class="card">
           <h2>Generate Activation Code</h2>
           <div class="row">
             <div>
-              <label for="planSelect">Plan Duration</label>
-              <select id="planSelect">
-                <option value="7d">7 Days</option>
+              <label for="genDuration">Plan Duration</label>
+              <select id="genDuration">
+                <option value="7d">7 Days (7d)</option>
                 <option value="30d" selected>1 Month (30d)</option>
                 <option value="lifetime">Lifetime</option>
               </select>
             </div>
             <div>
-              <label for="codeCount">Quantity</label>
-              <input id="codeCount" type="number" min="1" max="50" value="1" />
+              <label for="genCount">Quantity</label>
+              <input id="genCount" type="number" min="1" max="50" value="1" />
             </div>
           </div>
-          <button class="primary" type="button" onclick="generateCodes()">Generate Codes</button>
-          <button class="secondary" type="button" onclick="loadCodes()">Refresh Codes</button>
-          <button class="secondary" type="button" onclick="adminLogout()">Sign Out</button>
-          <div id="adminResult" class="msg hidden"></div>
-          <div id="codesList" class="code-list"></div>
+          <div style="height:12px;"></div>
+          <button class="primary" id="genBtn">Generate Codes</button>
+          <div class="row" style="margin-top:8px;">
+            <button id="refreshCodesBtn">Refresh Codes</button>
+            <button id="adminLogoutBtn">Sign Out</button>
+          </div>
+          <div id="genOut" class="msg hidden"></div>
+          <div id="codesList"></div>
         </div>
 
         <div class="card">
           <h2>Update Admin Gmail & Password</h2>
           <label for="newAdminEmail">New Admin Gmail</label>
           <input id="newAdminEmail" type="email" placeholder="your-private-email@gmail.com" />
+          <div style="height:10px;"></div>
           <label for="newAdminPass">New Password</label>
-          <input id="newAdminPass" type="password" placeholder="Enter strong password" />
-          <button class="primary" type="button" onclick="updateAdminCreds()">Save Admin Credentials</button>
-          <div id="credResult" class="msg hidden"></div>
+          <input id="newAdminPass" type="password" placeholder="New strong password" />
+          <div style="height:12px;"></div>
+          <button class="primary" id="saveAdminBtn">Save Admin Credentials</button>
+          <div id="saveAdminMsg" class="msg hidden"></div>
         </div>
       </div>
-    </section>
+    </div>
   </div>
 
   <script>
-    const state = {
-      token: localStorage.getItem("zc_pass_token") || "",
-      baseUrl: localStorage.getItem("zc_pass_url") || "https://zencast.deadxhozta.org"
-    };
+    const $ = (id) => document.getElementById(id);
+    let authMode = "login";
+    let adminToken = localStorage.getItem("zc_admin_token") || "";
+    let currentUser = JSON.parse(localStorage.getItem("zc_user") || "null");
 
-    const urlInput = document.getElementById("baseUrl");
-    urlInput.value = state.baseUrl;
-    document.getElementById("endpointLabel").textContent = state.baseUrl;
-
-    function getApiBase() {
-      const cleaned = (urlInput.value || "https://zencast.deadxhozta.org").trim().replace(/\/+$/, "");
-      state.baseUrl = cleaned;
-      localStorage.setItem("zc_pass_url", cleaned);
-      document.getElementById("endpointLabel").textContent = cleaned;
-      return cleaned + "/api/pass";
+    function baseUrl() {
+      return ($("endpointInput").value || "https://zencast.deadxhozta.org").trim().replace(/\/+$/, "");
     }
 
-    function setPill(mode, text) {
-      const pill = document.getElementById("statusPill");
-      pill.className = "pill " + mode;
-      document.getElementById("statusText").textContent = text;
-    }
-
-    async function checkHealth() {
-      setPill("", "VPS: CHECKING");
-      try {
-        const res = await fetch(getApiBase() + "/health", { cache: "no-store" });
-        const data = await res.json();
-        if (res.ok && data.ok) {
-          setPill("ok", "VPS: CONNECTED");
-        } else {
-          setPill("err", "VPS: ERROR");
-        }
-      } catch (e) {
-        setPill("err", "VPS: OFFLINE");
-      }
-    }
-
-    function switchTab(tab) {
-      const isUser = tab === "user";
-      document.getElementById("tabUser").classList.toggle("active", isUser);
-      document.getElementById("tabAdmin").classList.toggle("active", !isUser);
-      document.getElementById("panelUser").classList.toggle("hidden", !isUser);
-      document.getElementById("panelAdmin").classList.toggle("hidden", isUser);
-      if (!isUser && state.token) {
-        showConsole();
-      }
-    }
-
-    function showBox(id, text) {
-      const el = document.getElementById(id);
-      el.textContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+    function setMsg(el, text, isErr = false) {
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "err" : "ok");
       el.classList.remove("hidden");
     }
 
-    async function redeemCode() {
-      const code = document.getElementById("redeemCode").value.trim();
-      const hwid = document.getElementById("deviceId").value.trim();
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (adminToken && opts.auth) headers["Authorization"] = "Bearer " + adminToken;
+      const res = await fetch(baseUrl() + path, Object.assign({}, opts, { headers }));
+      const raw = await res.text();
+      let json;
+      try { json = JSON.parse(raw); } catch { throw new Error(`Non-JSON response (${res.status}): ${raw.slice(0, 120)}`); }
+      if (!res.ok || json.ok === false) throw new Error(json.error || `HTTP ${res.status}`);
+      return json;
+    }
+
+    async function testConnection() {
+      const u = baseUrl();
+      localStorage.setItem("zc_endpoint", u);
+      $("endpointLabel").textContent = u;
       try {
-        const res = await fetch(getApiBase() + "/redeem", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, hwid })
-        });
-        const data = await res.json();
-        showBox("userResult", data);
-      } catch (e) {
-        showBox("userResult", "Network error: " + e.message);
+        await api("/api/pass/health");
+        $("statusBadge").className = "badge ok";
+        $("statusText").textContent = "VPS: CONNECTED";
+      } catch {
+        $("statusBadge").className = "badge";
+        $("statusText").textContent = "VPS: OFFLINE";
       }
     }
 
-    async function adminLogin() {
-      const email = document.getElementById("adminEmail").value.trim();
-      const password = document.getElementById("adminPass").value;
+    function renderAccount() {
+      if (currentUser && currentUser.email) {
+        $("signedOutBox").classList.add("hidden");
+        $("signedInBox").classList.remove("hidden");
+        $("curAcctEmail").textContent = currentUser.email;
+        $("curAcctPlan").textContent = currentUser.plan || "Free";
+        $("curAcctHwid").textContent = currentUser.hwid || $("acctHwid").value || "honor-400";
+        if (currentUser.hwid) $("redeemHwid").value = currentUser.hwid;
+      } else {
+        $("signedInBox").classList.add("hidden");
+        $("signedOutBox").classList.remove("hidden");
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      $("modeLoginBtn").className = mode === "login" ? "primary" : "";
+      $("modeSignupBtn").className = mode === "signup" ? "primary" : "";
+      $("acctSubmitBtn").textContent = mode === "login" ? "Sign In to Account" : "Create Account";
+    }
+
+    $("modeLoginBtn").onclick = () => setAuthMode("login");
+    $("modeSignupBtn").onclick = () => setAuthMode("signup");
+
+    $("acctSubmitBtn").onclick = async () => {
+      const email = $("acctEmail").value.trim().toLowerCase();
+      const password = $("acctPassword").value;
+      const hwid = $("acctHwid").value.trim() || "honor-400";
       try {
-        const res = await fetch(getApiBase() + "/login", {
+        const path = authMode === "signup" ? "/api/pass/signup" : "/api/pass/account-login";
+        const data = await api(path, { method: "POST", body: JSON.stringify({ email, password, hwid }) });
+        currentUser = data.user;
+        localStorage.setItem("zc_user", JSON.stringify(currentUser));
+        renderAccount();
+        setMsg($("acctMsg"), authMode === "signup" ? "Account created & signed in." : "Signed in to account.");
+      } catch (e) {
+        setMsg($("acctMsg"), e.message, true);
+      }
+    };
+
+    $("acctLogoutBtn").onclick = () => {
+      currentUser = null;
+      localStorage.removeItem("zc_user");
+      renderAccount();
+    };
+
+    $("redeemBtn").onclick = async () => {
+      const code = $("redeemCode").value.trim().toUpperCase();
+      const hwid = $("redeemHwid").value.trim() || "honor-400";
+      const email = currentUser?.email || $("acctEmail").value.trim().toLowerCase() || "";
+      try {
+        const res = await api("/api/pass/redeem", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ code, hwid, email })
         });
-        const data = await res.json();
-        if (res.ok && data.token) {
-          state.token = data.token;
-          localStorage.setItem("zc_pass_token", data.token);
-          showConsole();
-        } else {
-          showBox("loginResult", data);
+        if (currentUser && email === currentUser.email) {
+          currentUser.plan = res.plan;
+          currentUser.hwid = hwid;
+          localStorage.setItem("zc_user", JSON.stringify(currentUser));
+          renderAccount();
         }
+        setMsg($("redeemMsg"), JSON.stringify(res, null, 2));
       } catch (e) {
-        showBox("loginResult", "Login error: " + e.message);
+        setMsg($("redeemMsg"), e.message, true);
       }
-    }
+    };
 
-    function adminLogout() {
-      state.token = "";
-      localStorage.removeItem("zc_pass_token");
-      document.getElementById("consoleBox").classList.add("hidden");
-      document.getElementById("loginBox").classList.remove("hidden");
-    }
+    $("tabUserBtn").onclick = () => {
+      $("tabUserBtn").className = "primary";
+      $("tabAdminBtn").className = "";
+      $("userSection").classList.remove("hidden");
+      $("adminSection").classList.add("hidden");
+    };
 
-    function showConsole() {
-      document.getElementById("loginBox").classList.add("hidden");
-      document.getElementById("consoleBox").classList.remove("hidden");
+    $("tabAdminBtn").onclick = () => {
+      $("tabAdminBtn").className = "primary";
+      $("tabUserBtn").className = "";
+      $("adminSection").classList.remove("hidden");
+      $("userSection").classList.add("hidden");
+      if (adminToken) showAdminDashboard();
+    };
+
+    function showAdminDashboard() {
+      $("adminLoginCard").classList.add("hidden");
+      $("adminDashboard").classList.remove("hidden");
       loadCodes();
     }
 
-    async function generateCodes() {
-      const duration = document.getElementById("planSelect").value;
-      const count = parseInt(document.getElementById("codeCount").value || "1", 10);
+    $("adminLoginBtn").onclick = async () => {
       try {
-        const res = await fetch(getApiBase() + "/generate", {
+        const res = await api("/api/pass/login", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + state.token
-          },
-          body: JSON.stringify({ duration, count })
+          body: JSON.stringify({ email: $("adminEmail").value.trim(), password: $("adminPassword").value })
         });
-        const data = await res.json();
-        showBox("adminResult", data);
+        adminToken = res.token;
+        localStorage.setItem("zc_admin_token", adminToken);
+        $("adminLoginMsg").classList.add("hidden");
+        showAdminDashboard();
+      } catch (e) {
+        setMsg($("adminLoginMsg"), "Login error: " + e.message, true);
+      }
+    };
+
+    $("adminLogoutBtn").onclick = () => {
+      adminToken = "";
+      localStorage.removeItem("zc_admin_token");
+      $("adminDashboard").classList.add("hidden");
+      $("adminLoginCard").classList.remove("hidden");
+    };
+
+    $("genBtn").onclick = async () => {
+      try {
+        const res = await api("/api/pass/generate", {
+          method: "POST",
+          auth: true,
+          body: JSON.stringify({
+            duration: $("genDuration").value,
+            count: Number($("genCount").value || 1)
+          })
+        });
+        setMsg($("genOut"), JSON.stringify(res, null, 2));
         loadCodes();
       } catch (e) {
-        showBox("adminResult", "Error: " + e.message);
+        setMsg($("genOut"), e.message, true);
       }
-    }
+    };
 
     async function loadCodes() {
-      const listEl = document.getElementById("codesList");
       try {
-        const res = await fetch(getApiBase() + "/codes", {
-          headers: { "Authorization": "Bearer " + state.token }
+        const res = await api("/api/pass/codes", { auth: true });
+        const list = $("codesList");
+        list.innerHTML = "";
+        (res.codes || []).forEach((c) => {
+          const item = document.createElement("div");
+          item.className = "code-item";
+          const statusClass = c.status === "revoked" ? "revoked" : (c.status === "active" ? "active" : "");
+          item.innerHTML = `
+            <div class="code-top">
+              <strong>${c.code}</strong>
+              <span class="pill ${statusClass}">${c.plan} • ${c.status}${c.hwid ? " • " + c.hwid : ""}</span>
+            </div>
+            <div class="code-actions">
+              <button class="small danger" data-deact="${c.code}">Deactivate</button>
+              <button class="small" data-hwid="${c.code}">Reset HWID</button>
+            </div>
+          `;
+          list.appendChild(item);
         });
-        const data = await res.json();
-        const items = Array.isArray(data) ? data : (data.codes || []);
-        listEl.innerHTML = "";
-        for (const item of items) {
-          const div = document.createElement("div");
-          div.className = "code-item";
-          const codeVal = item.code || item.license_key || "";
-          const statusVal = item.status || (item.active === 0 ? "redeemed" : "unused");
-          div.innerHTML = `<span class="mono">${codeVal}</span><span class="badge">${item.duration || item.plan || "pass"} • ${statusVal}</span>`;
-          listEl.appendChild(div);
-        }
+        list.querySelectorAll("[data-deact]").forEach((btn) => {
+          btn.onclick = async () => {
+            await api("/api/pass/deactivate", { method: "POST", auth: true, body: JSON.stringify({ code: btn.dataset.deact }) });
+            loadCodes();
+          };
+        });
+        list.querySelectorAll("[data-hwid]").forEach((btn) => {
+          btn.onclick = async () => {
+            await api("/api/pass/reset-hwid", { method: "POST", auth: true, body: JSON.stringify({ code: btn.dataset.hwid }) });
+            loadCodes();
+          };
+        });
       } catch (e) {
-        listEl.innerHTML = `<div class="msg">Failed to load codes: ${e.message}</div>`;
+        setMsg($("genOut"), e.message, true);
       }
     }
 
-    async function updateAdminCreds() {
-      const email = document.getElementById("newAdminEmail").value.trim();
-      const password = document.getElementById("newAdminPass").value;
+    $("refreshCodesBtn").onclick = loadCodes;
+
+    $("saveAdminBtn").onclick = async () => {
       try {
-        const res = await fetch(getApiBase() + "/admin", {
+        const res = await api("/api/pass/admin", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + state.token
-          },
-          body: JSON.stringify({ email, password })
+          auth: true,
+          body: JSON.stringify({ email: $("newAdminEmail").value.trim(), password: $("newAdminPass").value })
         });
-        const data = await res.json();
-        showBox("credResult", data);
+        setMsg($("saveAdminMsg"), res.message || "Admin credentials updated.");
       } catch (e) {
-        showBox("credResult", "Error: " + e.message);
+        setMsg($("saveAdminMsg"), e.message, true);
       }
-    }
+    };
 
-    checkHealth();
+    $("testBtn").onclick = testConnection;
+    const savedUrl = localStorage.getItem("zc_endpoint");
+    if (savedUrl) $("endpointInput").value = savedUrl;
+    renderAccount();
+    testConnection();
   </script>
 </body>
 </html>
