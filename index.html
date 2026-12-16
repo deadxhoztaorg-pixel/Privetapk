@@ -386,18 +386,46 @@
       });
     }
 
-    function callNativeHttp(method, url, headers, body, timeoutMs) {
+    function getNativeHttpPlugin() {
       var cap = window.Capacitor;
-      if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
-      var httpPlugin = cap.Plugins && (cap.Plugins.CapacitorHttp || cap.Plugins.Http);
-      if (!httpPlugin || typeof httpPlugin.request !== "function") return null;
+      if (!cap || !cap.Plugins) return null;
+      var plugin = cap.Plugins.CapacitorHttp || cap.Plugins.Http;
+      if (!plugin) return null;
+      return plugin;
+    }
+
+    function callNativeHttp(method, url, headers, body, timeoutMs) {
+      var httpPlugin = getNativeHttpPlugin();
+      if (!httpPlugin) return null;
+      var upper = String(method || "GET").toUpperCase();
+      var timeout = timeoutMs || 8000;
+
+      if (upper === "GET" && typeof httpPlugin.get === "function") {
+        return httpPlugin.get({
+          url: url,
+          headers: headers || {},
+          connectTimeout: timeout,
+          readTimeout: timeout
+        }).then(function(resp) {
+          var status = resp && typeof resp.status === "number" ? resp.status : 200;
+          var rawData = resp ? resp.data : "";
+          var rawText = typeof rawData === "string" ? rawData : JSON.stringify(rawData);
+          return {
+            ok: status >= 200 && status < 300,
+            status: status,
+            text: function() { return Promise.resolve(rawText); }
+          };
+        });
+      }
+
+      if (typeof httpPlugin.request !== "function") return null;
 
       var reqObj = {
         url: url,
-        method: method || "GET",
+        method: upper,
         headers: headers || {},
-        connectTimeout: timeoutMs || 8000,
-        readTimeout: timeoutMs || 8000
+        connectTimeout: timeout,
+        readTimeout: timeout
       };
       if (body !== undefined && body !== null) {
         reqObj.data = typeof body === "string" ? JSON.parse(body) : body;
@@ -415,13 +443,15 @@
       });
     }
 
-    function sendHttp(url, reqOpts, timeoutMs, preferFetch) {
-      if (preferFetch) {
-        return fetchWithTimeout(url, reqOpts, timeoutMs || 8000).catch(function(fetchErr) {
-          var nativeFallback = callNativeHttp(reqOpts.method, url, reqOpts.headers, reqOpts.body, timeoutMs);
-          if (nativeFallback) return nativeFallback;
-          throw fetchErr;
-        });
+    function sendHttp(url, reqOpts, timeoutMs, preferNative) {
+      if (preferNative) {
+        var nativeFirst = callNativeHttp(reqOpts.method, url, reqOpts.headers, reqOpts.body, timeoutMs);
+        if (nativeFirst) {
+          return nativeFirst.catch(function() {
+            return fetchWithTimeout(url, reqOpts, timeoutMs || 8000);
+          });
+        }
+        return fetchWithTimeout(url, reqOpts, timeoutMs || 8000);
       }
       var nativePromise = callNativeHttp(reqOpts.method, url, reqOpts.headers, reqOpts.body, timeoutMs);
       if (nativePromise) {
@@ -438,7 +468,7 @@
       if (opts.body) reqOpts.body = opts.body;
       var url = baseUrl() + path;
       var timeoutMs = opts.timeout || 8000;
-      return sendHttp(url, reqOpts, timeoutMs, Boolean(opts.preferFetch)).then(function(res) {
+      return sendHttp(url, reqOpts, timeoutMs, Boolean(opts.preferNative)).then(function(res) {
         return res.text().then(function(raw) {
           var j;
           try { j = JSON.parse(raw); } catch (e) { throw new Error("HTTP " + res.status + ": " + raw.slice(0, 100)); }
@@ -451,33 +481,10 @@
     function pollServerConnection() {
       if (pingInFlight) return;
       pingInFlight = true;
-      api("/api/pass/health", { timeout: 2500, preferFetch: true })
+      api("/api/pass/health", { timeout: 5000, preferNative: true })
         .then(function() {
           $("statusDot").className = "status-dot connected";
           $("statusText").className = "conn-state connected";
           $("statusText").textContent = "CONNECTED";
           $("connSubText").textContent = "Server online (auto-checking every 1s)";
-        })
-        .catch(function() {
-          $("statusDot").className = "status-dot";
-          $("statusText").className = "conn-state";
-          $("statusText").textContent = "DISCONNECTED";
-          $("connSubText").textContent = "Retrying connection every 1s...";
-        })
-        .finally(function() {
-          pingInFlight = false;
-        });
-    }
-
-    function toggleMenu(e) {
-      if (e) e.stopPropagation();
-      $("menuDropdown").classList.toggle("hidden");
-    }
-    document.addEventListener("click", function() { $("menuDropdown").classList.add("hidden"); });
-
-    function switchView(v) {
-      $("viewUser").classList.toggle("hidden", v !== "user");
-      $("viewAdmin").classList.toggle("hidden", v !== "admin");
-      $("viewTracking").classList.toggle("hidden", v !== "tracking");
-      var items = document.querySelectorAll(".menu-item");
-      for (var i = 0; i
+ 
