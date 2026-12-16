@@ -386,6 +386,43 @@
       });
     }
 
+    function callNativeHttp(method, url, headers, body, timeoutMs) {
+      var cap = window.Capacitor;
+      if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+      var httpPlugin = cap.Plugins && (cap.Plugins.CapacitorHttp || cap.Plugins.Http);
+      if (!httpPlugin || typeof httpPlugin.request !== "function") return null;
+
+      var reqObj = {
+        url: url,
+        method: method || "GET",
+        headers: headers || {},
+        connectTimeout: timeoutMs || 8000,
+        readTimeout: timeoutMs || 8000
+      };
+      if (body !== undefined && body !== null) {
+        reqObj.data = typeof body === "string" ? JSON.parse(body) : body;
+      }
+
+      return httpPlugin.request(reqObj).then(function(resp) {
+        var status = resp && typeof resp.status === "number" ? resp.status : 200;
+        var rawData = resp ? resp.data : "";
+        var rawText = typeof rawData === "string" ? rawData : JSON.stringify(rawData);
+        return {
+          ok: status >= 200 && status < 300,
+          status: status,
+          text: function() { return Promise.resolve(rawText); }
+        };
+      });
+    }
+
+    function sendHttp(url, reqOpts, timeoutMs) {
+      var nativePromise = callNativeHttp(reqOpts.method, url, reqOpts.headers, reqOpts.body, timeoutMs);
+      if (nativePromise) {
+        return nativePromise;
+      }
+      return fetchWithTimeout(url, reqOpts, timeoutMs || 8000);
+    }
+
     function api(path, opts) {
       opts = opts || {};
       var headers = { "Content-Type": "application/json" };
@@ -393,7 +430,8 @@
       var reqOpts = { method: opts.method || "GET", headers: headers };
       if (opts.body) reqOpts.body = opts.body;
       var url = baseUrl() + path;
-      return fetchWithTimeout(url, reqOpts, opts.timeout || 8000).then(function(res) {
+      var timeoutMs = opts.timeout || 8000;
+      return sendHttp(url, reqOpts, timeoutMs).then(function(res) {
         return res.text().then(function(raw) {
           var j;
           try { j = JSON.parse(raw); } catch (e) { throw new Error("HTTP " + res.status + ": " + raw.slice(0, 100)); }
@@ -445,35 +483,4 @@
 
     function setAuthMode(m) {
       authMode = m;
-      $("modeLoginBtn").className = m === "login" ? "primary" : "";
-      $("modeSignupBtn").className = m === "signup" ? "primary" : "";
-      $("signupFields").classList.toggle("hidden", m !== "signup");
-      $("loginFields").classList.toggle("hidden", m === "signup");
-      $("acctSubmitBtn").textContent = m === "login" ? "Sign In to Account" : "Create Account";
-      hideMsg("acctMsg");
-    }
-
-    function renderAccount() {
-      var signedIn = Boolean(currentUser && (currentUser.username || currentUser.email));
-      if (signedIn) {
-        $("signedOutBox").classList.add("hidden");
-        $("signedInBox").classList.remove("hidden");
-        $("curAcctUsername").textContent = currentUser.username || currentUser.email;
-        $("curAcctEmail").textContent = currentUser.email || "";
-        $("curAcctPlan").textContent = currentUser.plan || "Free";
-        $("redeemLockedBox").classList.add("hidden");
-        $("redeemFormBox").classList.remove("hidden");
-      } else {
-        $("signedInBox").classList.add("hidden");
-        $("signedOutBox").classList.remove("hidden");
-        $("redeemFormBox").classList.add("hidden");
-        $("redeemLockedBox").classList.remove("hidden");
-      }
-    }
-
-    function submitAccount() {
-      var password = $("acctPassword").value;
-      var deviceId = getDeviceId();
-      var isSignup = authMode === "signup";
-      var username = $("acctUsername").value.trim().toLowerCase();
-      var email = $("acctEmail").value.trim().toLowerCase(
+      $("modeLoginBtn").className = m === "login" ?
