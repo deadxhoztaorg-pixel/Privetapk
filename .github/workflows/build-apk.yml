@@ -35,6 +35,14 @@ jobs:
             "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           fi
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-zencast-pass-v1
+
       - name: Initialize Capacitor Android project
         run: |
           mkdir -p www
@@ -75,7 +83,16 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ok=0
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4..."
+            if ./gradlew assembleDebug --no-daemon; then
+              ok=1
+              break
+            fi
+            sleep $((attempt * 15))
+          done
+          test "$ok" -eq 1
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
