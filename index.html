@@ -139,7 +139,6 @@
       <div id="connMsg" class="msg hidden"></div>
     </div>
 
-    <!-- VIEW 1: USER & REDEEM -->
     <div id="viewUser">
       <div class="card">
         <h2>Account (App, Windows &amp; Linux)</h2>
@@ -148,7 +147,6 @@
             <button id="modeLoginBtn" class="primary" type="button" onclick="setAuthMode('login')">Account Sign In</button>
             <button id="modeSignupBtn" type="button" onclick="setAuthMode('signup')">Create Account</button>
           </div>
-
           <div id="signupFields" class="hidden">
             <label for="acctUsername">Username</label>
             <input id="acctUsername" type="text" placeholder="deadxhozta" />
@@ -157,13 +155,11 @@
             <input id="acctEmail" type="email" placeholder="user@gmail.com" />
             <div style="height:10px;"></div>
           </div>
-
           <div id="loginFields">
             <label for="acctIdentifier">Username or Gmail</label>
             <input id="acctIdentifier" type="text" placeholder="username or user@gmail.com" />
             <div style="height:10px;"></div>
           </div>
-
           <label for="acctPassword">Password</label>
           <input id="acctPassword" type="password" placeholder="Enter password" />
           <div style="height:10px;"></div>
@@ -199,7 +195,6 @@
       </div>
     </div>
 
-    <!-- VIEW 2: ADMIN CODES -->
     <div id="viewAdmin" class="hidden">
       <div class="card" id="adminLoginCard">
         <h2>Admin Login</h2>
@@ -254,7 +249,6 @@
       </div>
     </div>
 
-    <!-- VIEW 3: ACCOUNT TRACKING -->
     <div id="viewTracking" class="hidden">
       <div class="card" id="trackLoginPrompt">
         <h2>Account Tracking (Admin Auth)</h2>
@@ -314,13 +308,8 @@
     var selectedUser = null;
 
     function $(id) { return document.getElementById(id); }
-
-    function getStore(k, d) {
-      try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; }
-    }
-    function setStore(k, v) {
-      try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
-    }
+    function getStore(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+    function setStore(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
     adminToken = getStore("zc_admin_token", "");
     try { currentUser = JSON.parse(getStore("zc_user", "null")); } catch (e) { currentUser = null; }
@@ -343,7 +332,7 @@
       return new Promise(function(resolve, reject) {
         var done = false;
         var timer = setTimeout(function() {
-          if (!done) { done = true; reject(new Error("Request timed out (" + (ms / 1000) + "s)")); }
+          if (!done) { done = true; reject(new Error("Request timed out")); }
         }, ms || 8000);
         fetch(url, opts).then(function(res) {
           if (!done) { done = true; clearTimeout(timer); resolve(res); }
@@ -359,8 +348,7 @@
       if (adminToken && opts.auth) headers["Authorization"] = "Bearer " + adminToken;
       var reqOpts = { method: opts.method || "GET", headers: headers };
       if (opts.body) reqOpts.body = opts.body;
-      var url = baseUrl() + path;
-      return fetchWithTimeout(url, reqOpts, 8000).then(function(res) {
+      return fetchWithTimeout(baseUrl() + path, reqOpts, 8000).then(function(res) {
         return res.text().then(function(raw) {
           var j;
           try { j = JSON.parse(raw); } catch (e) { throw new Error("HTTP " + res.status + ": " + raw.slice(0, 100)); }
@@ -386,15 +374,10 @@
           $("statusText").textContent = "VPS: OFFLINE";
           setMsg("connMsg", "Error (" + u + "): " + (err && err.message ? err.message : String(err)), true);
         })
-        .finally(function() {
-          $("testBtn").textContent = "Test VPS Connection";
-        });
+        .finally(function() { $("testBtn").textContent = "Test VPS Connection"; });
     }
 
-    function toggleMenu(e) {
-      if (e) e.stopPropagation();
-      $("menuDropdown").classList.toggle("hidden");
-    }
+    function toggleMenu(e) { if (e) e.stopPropagation(); $("menuDropdown").classList.toggle("hidden"); }
     document.addEventListener("click", function() { $("menuDropdown").classList.add("hidden"); });
 
     function switchView(v) {
@@ -402,9 +385,7 @@
       $("viewAdmin").classList.toggle("hidden", v !== "admin");
       $("viewTracking").classList.toggle("hidden", v !== "tracking");
       var items = document.querySelectorAll(".menu-item");
-      for (var i = 0; i < items.length; i++) {
-        items[i].classList.toggle("active", items[i].getAttribute("data-view") === v);
-      }
+      for (var i = 0; i < items.length; i++) items[i].classList.toggle("active", items[i].getAttribute("data-view") === v);
       $("menuDropdown").classList.add("hidden");
       if (v === "admin" && adminToken) showAdminDashboard();
       if (v === "tracking") syncTrackingView();
@@ -438,23 +419,16 @@
       var password = $("acctPassword").value;
       var hwid = $("acctHwid").value.trim() || "honor-400";
       var req = authMode === "signup"
-        ? api("/api/pass/signup", {
-            method: "POST",
-            body: JSON.stringify({
-              username: $("acctUsername").value.trim().toLowerCase(),
-              email: $("acctEmail").value.trim().toLowerCase(),
-              password: password,
-              hwid: hwid
-            })
-          })
-        : api("/api/pass/account-login", {
-            method: "POST",
-            body: JSON.stringify({
-              identifier: $("acctIdentifier").value.trim().toLowerCase(),
-              password: password,
-              hwid: hwid
-            })
-          });
-
+        ? api("/api/pass/signup", { method: "POST", body: JSON.stringify({ username: $("acctUsername").value.trim().toLowerCase(), email: $("acctEmail").value.trim().toLowerCase(), password: password, hwid: hwid }) })
+        : api("/api/pass/account-login", { method: "POST", body: JSON.stringify({ identifier: $("acctIdentifier").value.trim().toLowerCase(), password: password, hwid: hwid }) });
       req.then(function(d) {
-        
+        currentUser = d.user;
+        setStore("zc_user", JSON.stringify(currentUser));
+        renderAccount();
+        setMsg("acctMsg", authMode === "signup" ? "Account created & signed in." : "Signed in to account.", false);
+      }).catch(function(e) { setMsg("acctMsg", e.message, true); });
+    }
+
+    function logoutAccount() { currentUser = null; setStore("zc_user", null); renderAccount(); }
+
+    function redeemCod
