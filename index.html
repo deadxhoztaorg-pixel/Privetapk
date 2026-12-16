@@ -139,7 +139,6 @@
       <div id="connMsg" class="msg hidden"></div>
     </div>
 
-    <!-- VIEW 1: USER & REDEEM -->
     <div id="viewUser">
       <div class="card">
         <h2>Account (App, Windows &amp; Linux)</h2>
@@ -199,7 +198,6 @@
       </div>
     </div>
 
-    <!-- VIEW 2: ADMIN CODES -->
     <div id="viewAdmin" class="hidden">
       <div class="card" id="adminLoginCard">
         <h2>Admin Login</h2>
@@ -254,7 +252,6 @@
       </div>
     </div>
 
-    <!-- VIEW 3: ACCOUNT TRACKING -->
     <div id="viewTracking" class="hidden">
       <div class="card" id="trackLoginPrompt">
         <h2>Account Tracking (Admin Auth)</h2>
@@ -460,177 +457,4 @@
         currentUser = d.user;
         setStore("zc_user", JSON.stringify(currentUser));
         renderAccount();
-        setMsg("acctMsg", authMode === "signup" ? "Account created & signed in." : "Signed in to account.", false);
-      }).catch(function(e) {
-        setMsg("acctMsg", e.message, true);
-      });
-    }
-
-    function logoutAccount() {
-      currentUser = null;
-      setStore("zc_user", null);
-      renderAccount();
-    }
-
-    function redeemCodeNow() {
-      var code = $("redeemCode").value.trim().toUpperCase();
-      var hwid = $("redeemHwid").value.trim() || "honor-400";
-      var identifier = (currentUser && (currentUser.username || currentUser.email)) ||
-        $("acctIdentifier").value.trim().toLowerCase() ||
-        $("acctUsername").value.trim().toLowerCase() || "";
-      api("/api/pass/redeem", {
-        method: "POST",
-        body: JSON.stringify({ code: code, hwid: hwid, identifier: identifier })
-      })
-        .then(function(r) {
-          if (currentUser) {
-            currentUser.plan = r.plan;
-            currentUser.hwid = hwid;
-            setStore("zc_user", JSON.stringify(currentUser));
-            renderAccount();
-          }
-          setMsg("redeemMsg", JSON.stringify(r, null, 2), false);
-        })
-        .catch(function(e) { setMsg("redeemMsg", e.message, true); });
-    }
-
-    function showAdminDashboard() {
-      $("adminLoginCard").classList.add("hidden");
-      $("adminDashboard").classList.remove("hidden");
-      loadCodes();
-    }
-
-    function adminLogout() {
-      adminToken = "";
-      setStore("zc_admin_token", null);
-      $("adminDashboard").classList.add("hidden");
-      $("adminLoginCard").classList.remove("hidden");
-      syncTrackingView();
-    }
-
-    function adminLogin(src) {
-      var email = $(src === "tracking" ? "trackAdminEmail" : "adminEmail").value.trim();
-      var password = $(src === "tracking" ? "trackAdminPass" : "adminPassword").value;
-      api("/api/pass/login", { method: "POST", body: JSON.stringify({ email: email, password: password }) })
-        .then(function(r) {
-          adminToken = r.token;
-          setStore("zc_admin_token", adminToken);
-          $(src === "tracking" ? "trackMsg" : "adminLoginMsg").classList.add("hidden");
-          if (src === "tracking") syncTrackingView(); else showAdminDashboard();
-        })
-        .catch(function(e) {
-          setMsg(src === "tracking" ? "trackMsg" : "adminLoginMsg", "Login error: " + e.message, true);
-        });
-    }
-
-    function loadCodes() {
-      api("/api/pass/codes", { auth: true })
-        .then(function(r) {
-          var list = r.codes || [];
-          $("codesList").innerHTML = "";
-          if (!list.length) { $("codesList").innerHTML = '<div class="sub">No activation codes generated yet.</div>'; return; }
-          list.forEach(function(item) {
-            var row = document.createElement("div");
-            row.className = "list-item";
-            var used = Boolean(item.used || item.redeemed_by || item.hwid);
-            row.innerHTML = '<div class="item-top"><strong>' + (item.code || "") + '</strong><div class="pills"><span class="pill">' + (item.duration || item.plan || "30d") + '</span><span class="pill ' + (used ? "" : "active") + '">' + (used ? "USED" : "READY") + '</span><button class="small danger" type="button">Delete</button></div></div><div class="sub">' + (used ? "Used by: " + (item.redeemed_by || item.hwid || "user") : "Available to redeem") + '</div>';
-            row.querySelector("button").onclick = function() {
-              api("/api/pass/codes/" + encodeURIComponent(item.code), { method: "DELETE", auth: true }).then(loadCodes).catch(function(e) { setMsg("genOut", e.message, true); });
-            };
-            $("codesList").appendChild(row);
-          });
-        })
-        .catch(function(e) { setMsg("genOut", e.message, true); });
-    }
-
-    function generateCodes() {
-      var duration = $("genDuration").value;
-      var count = Math.max(1, Math.min(50, parseInt($("genCount").value || "1", 10)));
-      api("/api/pass/generate", { method: "POST", auth: true, body: JSON.stringify({ duration: duration, count: count }) })
-        .then(function(r) {
-          setMsg("genOut", (r.codes || []).length ? "Generated:
-" + (r.codes || []).join("
-") : JSON.stringify(r, null, 2), false);
-          loadCodes();
-        })
-        .catch(function(e) { setMsg("genOut", e.message, true); });
-    }
-
-    function saveAdminCreds() {
-      var email = $("newAdminEmail").value.trim();
-      var password = $("newAdminPass").value;
-      api("/api/pass/admin-credentials", { method: "POST", auth: true, body: JSON.stringify({ email: email, password: password }) })
-        .then(function(r) {
-          if (r.token) { adminToken = r.token; setStore("zc_admin_token", adminToken); }
-          if (email) { $("adminEmail").value = email; $("trackAdminEmail").value = email; }
-          setMsg("saveAdminMsg", "Admin credentials updated.", false);
-        })
-        .catch(function(e) { setMsg("saveAdminMsg", e.message, true); });
-    }
-
-    function syncTrackingView() {
-      if (adminToken) {
-        $("trackLoginPrompt").classList.add("hidden");
-        $("trackPanel").classList.remove("hidden");
-        loadUsers();
-      } else {
-        $("trackPanel").classList.add("hidden");
-        $("trackLoginPrompt").classList.remove("hidden");
-      }
-    }
-
-    function renderUsersList() {
-      var q = ($("userSearchInput").value || "").trim().toLowerCase();
-      var filtered = allUsers.filter(function(u) {
-        if (!q) return true;
-        return [u.username, u.email, u.plan, u.hwid].some(function(v) { return String(v || "").toLowerCase().indexOf(q) !== -1; });
-      });
-      $("usersList").innerHTML = "";
-      if (!filtered.length) { $("usersList").innerHTML = '<div class="sub">No matching accounts found.</div>'; return; }
-      filtered.forEach(function(u) {
-        var row = document.createElement("div");
-        var key = u.username || u.email;
-        var isSel = selectedUser && (selectedUser.username || selectedUser.email) === key;
-        row.className = "list-item acct-row" + (isSel ? " selected" : "");
-        var isPaid = u.plan && String(u.plan).toLowerCase() !== "free";
-        row.innerHTML = '<div class="item-top"><strong>' + (u.username || u.email || "user") + '</strong><div class="pills"><span class="pill user">' + (u.email || "no-email") + '</span><span class="pill ' + (isPaid ? "active" : "") + '">' + (u.plan || "Free") + '</span></div></div><div class="sub">HWID: ' + (u.hwid || "none") + (u.expires_at ? " &bull; Expires: " + u.expires_at : "") + '</div>';
-        row.onclick = function() {
-          selectedUser = u;
-          $("selectedAccountCard").classList.remove("hidden");
-          $("selectedAccountInfo").textContent = (u.username || "") + " (" + (u.email || "") + ") • Current Plan: " + (u.plan || "Free") + " • HWID: " + (u.hwid || "none");
-          renderUsersList();
-        };
-        $("usersList").appendChild(row);
-      });
-    }
-
-    function loadUsers() {
-      api("/api/pass/users", { auth: true })
-        .then(function(r) { allUsers = r.users || []; renderUsersList(); })
-        .catch(function(e) { setMsg("trackStatusMsg", e.message, true); });
-    }
-
-    function applyUserPlan(remove) {
-      if (!selectedUser) return;
-      var body = remove
-        ? { identifier: selectedUser.username || selectedUser.email, plan: "Free", remove: true }
-        : { identifier: selectedUser.username || selectedUser.email, amount: Math.max(1, parseInt($("planAmount").value || "30", 10)), unit: $("planUnit").value };
-      api("/api/pass/users/plan", { method: "POST", auth: true, body: JSON.stringify(body) })
-        .then(function(r) { setMsg("trackStatusMsg", r.message || "Updated.", false); loadUsers(); })
-        .catch(function(e) { setMsg("trackStatusMsg", e.message, true); });
-    }
-
-    (function init() {
-      var saved = (getStore("zc_endpoint", "") || "").trim();
-      if (!saved || saved.indexOf("zencast.deadxhozta.org") !== -1 || saved.indexOf("127.0.0.1") !== -1) {
-        saved = DEFAULT_ENDPOINT;
-        setStore("zc_endpoint", saved);
-      }
-      $("endpointInput").value = saved;
-      $("endpointLabel").textContent = saved;
-      renderAccount();
-      testConnection();
-    })();
-  </script>
-</body>
-</html>
+ 
