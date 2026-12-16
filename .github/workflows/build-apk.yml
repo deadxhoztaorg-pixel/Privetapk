@@ -40,7 +40,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/http
           cat > capacitor.config.json << 'EOF'
           {
             "appId": "org.deadxhozta.zencastpass",
@@ -48,10 +48,27 @@ jobs:
             "webDir": "www",
             "server": {
               "androidScheme": "https"
+            },
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": true
+              }
             }
           }
           EOF
           npx cap add android
+          cat > /tmp/patch_manifest.py << 'EOF'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          perm = '<uses-permission android:name="android.permission.INTERNET" />'
+          if perm not in txt:
+              txt = txt.replace("<application", perm + "\n    <application", 1)
+          if 'android:usesCleartextTraffic="true"' not in txt:
+              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          p.write_text(txt, encoding="utf-8")
+          EOF
+          python3 /tmp/patch_manifest.py
           npx cap sync android
 
       - name: Build Debug APK
