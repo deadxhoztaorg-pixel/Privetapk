@@ -60,16 +60,33 @@
       background: transparent; border: none; font-size: 13px; color: var(--text);
     }
     .menu-item:hover, .menu-item.active { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      width: fit-content; padding: 6px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
-      background: var(--err-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);
+    .conn-card {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
     }
-    .badge.ok {
-      background: var(--ok-bg); color: #6ee7b7; border-color: rgba(16,185,129,0.35);
+    .conn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--err);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .status-dot.connected {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    }
+    .conn-title { font-size: 14px; font-weight: 600; }
+    .conn-state { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #fca5a5; }
+    .conn-state.connected { color: #6ee7b7; }
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
     input, select {
       width: 100%; padding: 11px 12px; border-radius: 10px;
@@ -109,6 +126,10 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 13px;
     }
+    .locked-note {
+      padding: 10px 12px; border-radius: 10px; font-size: 13px;
+      background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); color: #bfdbfe;
+    }
     #codesList, #usersList { display: flex; flex-direction: column; gap: 8px; }
   </style>
 </head>
@@ -118,7 +139,7 @@
       <div class="top-bar">
         <div>
           <h1>ZenCast Pass</h1>
-          <div class="sub" id="endpointLabel">https://connect.zen-casts.com</div>
+          <div class="sub">Account &amp; Activation Portal</div>
         </div>
         <div class="menu-wrap">
           <button class="menu-btn" id="menuToggleBtn" type="button" onclick="toggleMenu(event)" aria-label="Categories">&#8942;</button>
@@ -129,14 +150,17 @@
           </div>
         </div>
       </div>
-      <div class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">VPS: OFFLINE</span></div>
     </div>
 
-    <div class="card">
-      <label for="endpointInput">VPS Server Endpoint</label>
-      <input id="endpointInput" type="url" value="https://connect.zen-casts.com" />
-      <button id="testBtn" type="button" onclick="testConnection()">Test VPS Connection</button>
-      <div id="connMsg" class="msg hidden"></div>
+    <div class="card conn-card" id="serverConnCard">
+      <div class="conn-left">
+        <span class="status-dot" id="statusDot"></span>
+        <div>
+          <div class="conn-title">Server Connection</div>
+          <div class="sub" id="connSubText">Connecting to server...</div>
+        </div>
+      </div>
+      <div class="conn-state" id="statusText">DISCONNECTED</div>
     </div>
 
     <div id="viewUser">
@@ -165,9 +189,6 @@
 
           <label for="acctPassword">Password</label>
           <input id="acctPassword" type="password" placeholder="Enter password" />
-          <div style="height:10px;"></div>
-          <label for="acctHwid">Device / HWID</label>
-          <input id="acctHwid" type="text" value="honor-400" />
           <div style="height:12px;"></div>
           <button class="primary" id="acctSubmitBtn" type="button" style="width:100%;" onclick="submitAccount()">Sign In to Account</button>
         </div>
@@ -176,7 +197,7 @@
           <div class="acct-bar">
             <div>
               <div><strong id="curAcctUsername"></strong> <span class="sub">(<span id="curAcctEmail"></span>)</span></div>
-              <div class="sub">Plan: <span id="curAcctPlan">Free</span> &bull; HWID: <span id="curAcctHwid"></span></div>
+              <div class="sub">Plan: <span id="curAcctPlan">Free</span></div>
             </div>
             <button class="small" type="button" onclick="logoutAccount()">Sign Out</button>
           </div>
@@ -187,13 +208,15 @@
 
       <div class="card">
         <h2>Redeem Activation Code</h2>
-        <label for="redeemCode">Activation Code</label>
-        <input id="redeemCode" type="text" placeholder="ZEN-XXXX-XXXX" />
-        <div style="height:10px;"></div>
-        <label for="redeemHwid">Device / HWID</label>
-        <input id="redeemHwid" type="text" value="honor-400" />
-        <div style="height:12px;"></div>
-        <button class="primary" type="button" onclick="redeemCodeNow()">Activate Code</button>
+        <div id="redeemLockedBox" class="locked-note">
+          Sign in or create an account above before redeeming an activation code.
+        </div>
+        <div id="redeemFormBox" class="hidden">
+          <label for="redeemCode">Activation Code</label>
+          <input id="redeemCode" type="text" placeholder="ZEN-XXXX-XXXX" />
+          <div style="height:12px;"></div>
+          <button class="primary" type="button" style="width:100%;" onclick="redeemCodeNow()">Activate Code</button>
+        </div>
         <div id="redeemMsg" class="msg hidden"></div>
       </div>
     </div>
@@ -269,7 +292,7 @@
       <div id="trackPanel" class="hidden">
         <div class="card">
           <h2>Account Tracking</h2>
-          <input id="userSearchInput" type="search" oninput="renderUsersList()" placeholder="Search username, Gmail, plan, or HWID..." />
+          <input id="userSearchInput" type="search" oninput="renderUsersList()" placeholder="Search username, Gmail, or plan..." />
           <div id="usersList"></div>
           <div id="trackStatusMsg" class="msg hidden"></div>
         </div>
@@ -309,6 +332,7 @@
     var currentUser = null;
     var allUsers = [];
     var selectedUser = null;
+    var pingInFlight = false;
 
     function $(id) { return document.getElementById(id); }
 
@@ -319,13 +343,20 @@
       try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
     }
 
+    function getDeviceId() {
+      var id = getStore("zc_device_id", "");
+      if (!id) {
+        id = "zc-" + Math.random().toString(36).slice(2, 10);
+        setStore("zc_device_id", id);
+      }
+      return id;
+    }
+
     adminToken = getStore("zc_admin_token", "");
     try { currentUser = JSON.parse(getStore("zc_user", "null")); } catch (e) { currentUser = null; }
 
     function baseUrl() {
-      var u = ($("endpointInput").value || DEFAULT_ENDPOINT).trim();
-      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-      return u.replace(/\/+$/, "");
+      return DEFAULT_ENDPOINT;
     }
 
     function setMsg(id, text, isErr) {
@@ -334,6 +365,11 @@
       el.textContent = text;
       el.className = "msg " + (isErr ? "err" : "ok");
       el.classList.remove("hidden");
+    }
+
+    function hideMsg(id) {
+      var el = $(id);
+      if (el) el.classList.add("hidden");
     }
 
     function fetchWithTimeout(url, opts, ms) {
@@ -357,7 +393,7 @@
       var reqOpts = { method: opts.method || "GET", headers: headers };
       if (opts.body) reqOpts.body = opts.body;
       var url = baseUrl() + path;
-      return fetchWithTimeout(url, reqOpts, 8000).then(function(res) {
+      return fetchWithTimeout(url, reqOpts, opts.timeout || 8000).then(function(res) {
         return res.text().then(function(raw) {
           var j;
           try { j = JSON.parse(raw); } catch (e) { throw new Error("HTTP " + res.status + ": " + raw.slice(0, 100)); }
@@ -367,24 +403,24 @@
       });
     }
 
-    function testConnection() {
-      var u = baseUrl();
-      setStore("zc_endpoint", u);
-      $("endpointLabel").textContent = u;
-      $("testBtn").textContent = "Checking...";
-      api("/api/pass/health")
-        .then(function(d) {
-          $("statusBadge").className = "badge ok";
-          $("statusText").textContent = "VPS: CONNECTED";
-          setMsg("connMsg", "Connected to " + u + " (" + (d.service || "zencast-pass") + ")", false);
+    function pollServerConnection() {
+      if (pingInFlight) return;
+      pingInFlight = true;
+      api("/api/pass/health", { timeout: 2500 })
+        .then(function() {
+          $("statusDot").className = "status-dot connected";
+          $("statusText").className = "conn-state connected";
+          $("statusText").textContent = "CONNECTED";
+          $("connSubText").textContent = "Server online (auto-checking every 1s)";
         })
-        .catch(function(err) {
-          $("statusBadge").className = "badge";
-          $("statusText").textContent = "VPS: OFFLINE";
-          setMsg("connMsg", "Error (" + u + "): " + (err && err.message ? err.message : String(err)), true);
+        .catch(function() {
+          $("statusDot").className = "status-dot";
+          $("statusText").className = "conn-state";
+          $("statusText").textContent = "DISCONNECTED";
+          $("connSubText").textContent = "Retrying connection every 1s...";
         })
         .finally(function() {
-          $("testBtn").textContent = "Test VPS Connection";
+          pingInFlight = false;
         });
     }
 
@@ -414,218 +450,30 @@
       $("signupFields").classList.toggle("hidden", m !== "signup");
       $("loginFields").classList.toggle("hidden", m === "signup");
       $("acctSubmitBtn").textContent = m === "login" ? "Sign In to Account" : "Create Account";
+      hideMsg("acctMsg");
     }
 
     function renderAccount() {
-      if (currentUser && (currentUser.username || currentUser.email)) {
+      var signedIn = Boolean(currentUser && (currentUser.username || currentUser.email));
+      if (signedIn) {
         $("signedOutBox").classList.add("hidden");
         $("signedInBox").classList.remove("hidden");
         $("curAcctUsername").textContent = currentUser.username || currentUser.email;
         $("curAcctEmail").textContent = currentUser.email || "";
         $("curAcctPlan").textContent = currentUser.plan || "Free";
-        $("curAcctHwid").textContent = currentUser.hwid || $("acctHwid").value || "honor-400";
-        if (currentUser.hwid) $("redeemHwid").value = currentUser.hwid;
+        $("redeemLockedBox").classList.add("hidden");
+        $("redeemFormBox").classList.remove("hidden");
       } else {
         $("signedInBox").classList.add("hidden");
         $("signedOutBox").classList.remove("hidden");
+        $("redeemFormBox").classList.add("hidden");
+        $("redeemLockedBox").classList.remove("hidden");
       }
     }
 
     function submitAccount() {
       var password = $("acctPassword").value;
-      var hwid = $("acctHwid").value.trim() || "honor-400";
-      var req = authMode === "signup"
-        ? api("/api/pass/signup", {
-            method: "POST",
-            body: JSON.stringify({
-              username: $("acctUsername").value.trim().toLowerCase(),
-              email: $("acctEmail").value.trim().toLowerCase(),
-              password: password,
-              hwid: hwid
-            })
-          })
-        : api("/api/pass/account-login", {
-            method: "POST",
-            body: JSON.stringify({
-              identifier: $("acctIdentifier").value.trim().toLowerCase(),
-              password: password,
-              hwid: hwid
-            })
-          });
-
-      req.then(function(d) {
-        currentUser = d.user;
-        setStore("zc_user", JSON.stringify(currentUser));
-        renderAccount();
-        setMsg("acctMsg", authMode === "signup" ? "Account created & signed in." : "Signed in to account.", false);
-      }).catch(function(e) {
-        setMsg("acctMsg", e.message, true);
-      });
-    }
-
-    function logoutAccount() {
-      currentUser = null;
-      setStore("zc_user", null);
-      renderAccount();
-    }
-
-    function redeemCodeNow() {
-      var code = $("redeemCode").value.trim().toUpperCase();
-      var hwid = $("redeemHwid").value.trim() || "honor-400";
-      var identifier = (currentUser && (currentUser.username || currentUser.email)) ||
-        $("acctIdentifier").value.trim().toLowerCase() ||
-        $("acctUsername").value.trim().toLowerCase() || "";
-      api("/api/pass/redeem", {
-        method: "POST",
-        body: JSON.stringify({ code: code, hwid: hwid, identifier: identifier })
-      })
-        .then(function(r) {
-          if (currentUser) {
-            currentUser.plan = r.plan;
-            currentUser.hwid = hwid;
-            setStore("zc_user", JSON.stringify(currentUser));
-            renderAccount();
-          }
-          setMsg("redeemMsg", JSON.stringify(r, null, 2), false);
-        })
-        .catch(function(e) { setMsg("redeemMsg", e.message, true); });
-    }
-
-    function showAdminDashboard() {
-      $("adminLoginCard").classList.add("hidden");
-      $("adminDashboard").classList.remove("hidden");
-      loadCodes();
-    }
-
-    function adminLogout() {
-      adminToken = "";
-      setStore("zc_admin_token", null);
-      $("adminDashboard").classList.add("hidden");
-      $("adminLoginCard").classList.remove("hidden");
-      syncTrackingView();
-    }
-
-    function adminLogin(src) {
-      var email = $(src === "tracking" ? "trackAdminEmail" : "adminEmail").value.trim();
-      var password = $(src === "tracking" ? "trackAdminPass" : "adminPassword").value;
-      api("/api/pass/login", { method: "POST", body: JSON.stringify({ email: email, password: password }) })
-        .then(function(r) {
-          adminToken = r.token;
-          setStore("zc_admin_token", adminToken);
-          $(src === "tracking" ? "trackMsg" : "adminLoginMsg").classList.add("hidden");
-          if (src === "tracking") syncTrackingView(); else showAdminDashboard();
-        })
-        .catch(function(e) {
-          setMsg(src === "tracking" ? "trackMsg" : "adminLoginMsg", "Login error: " + e.message, true);
-        });
-    }
-
-    function loadCodes() {
-      api("/api/pass/codes", { auth: true })
-        .then(function(r) {
-          var list = r.codes || [];
-          $("codesList").innerHTML = "";
-          if (!list.length) { $("codesList").innerHTML = '<div class="sub">No activation codes generated yet.</div>'; return; }
-          list.forEach(function(item) {
-            var row = document.createElement("div");
-            row.className = "list-item";
-            var used = Boolean(item.used || item.redeemed_by || item.hwid);
-            row.innerHTML = '<div class="item-top"><strong>' + (item.code || "") + '</strong><div class="pills"><span class="pill">' + (item.duration || item.plan || "30d") + '</span><span class="pill ' + (used ? "" : "active") + '">' + (used ? "USED" : "READY") + '</span><button class="small danger" type="button">Delete</button></div></div><div class="sub">' + (used ? "Used by: " + (item.redeemed_by || item.hwid || "user") : "Available to redeem") + '</div>';
-            row.querySelector("button").onclick = function() {
-              api("/api/pass/codes/" + encodeURIComponent(item.code), { method: "DELETE", auth: true }).then(loadCodes).catch(function(e) { setMsg("genOut", e.message, true); });
-            };
-            $("codesList").appendChild(row);
-          });
-        })
-        .catch(function(e) { setMsg("genOut", e.message, true); });
-    }
-
-    function generateCodes() {
-      var duration = $("genDuration").value;
-      var count = Math.max(1, Math.min(50, parseInt($("genCount").value || "1", 10)));
-      api("/api/pass/generate", { method: "POST", auth: true, body: JSON.stringify({ duration: duration, count: count }) })
-        .then(function(r) {
-          setMsg("genOut", (r.codes || []).length ? "Generated:\n" + (r.codes || []).join("\n") : JSON.stringify(r, null, 2), false);
-          loadCodes();
-        })
-        .catch(function(e) { setMsg("genOut", e.message, true); });
-    }
-
-    function saveAdminCreds() {
-      var email = $("newAdminEmail").value.trim();
-      var password = $("newAdminPass").value;
-      api("/api/pass/admin-credentials", { method: "POST", auth: true, body: JSON.stringify({ email: email, password: password }) })
-        .then(function(r) {
-          if (r.token) { adminToken = r.token; setStore("zc_admin_token", adminToken); }
-          if (email) { $("adminEmail").value = email; $("trackAdminEmail").value = email; }
-          setMsg("saveAdminMsg", "Admin credentials updated.", false);
-        })
-        .catch(function(e) { setMsg("saveAdminMsg", e.message, true); });
-    }
-
-    function syncTrackingView() {
-      if (adminToken) {
-        $("trackLoginPrompt").classList.add("hidden");
-        $("trackPanel").classList.remove("hidden");
-        loadUsers();
-      } else {
-        $("trackPanel").classList.add("hidden");
-        $("trackLoginPrompt").classList.remove("hidden");
-      }
-    }
-
-    function renderUsersList() {
-      var q = ($("userSearchInput").value || "").trim().toLowerCase();
-      var filtered = allUsers.filter(function(u) {
-        if (!q) return true;
-        return [u.username, u.email, u.plan, u.hwid].some(function(v) { return String(v || "").toLowerCase().indexOf(q) !== -1; });
-      });
-      $("usersList").innerHTML = "";
-      if (!filtered.length) { $("usersList").innerHTML = '<div class="sub">No matching accounts found.</div>'; return; }
-      filtered.forEach(function(u) {
-        var row = document.createElement("div");
-        var key = u.username || u.email;
-        var isSel = selectedUser && (selectedUser.username || selectedUser.email) === key;
-        row.className = "list-item acct-row" + (isSel ? " selected" : "");
-        var isPaid = u.plan && String(u.plan).toLowerCase() !== "free";
-        row.innerHTML = '<div class="item-top"><strong>' + (u.username || u.email || "user") + '</strong><div class="pills"><span class="pill user">' + (u.email || "no-email") + '</span><span class="pill ' + (isPaid ? "active" : "") + '">' + (u.plan || "Free") + '</span></div></div><div class="sub">HWID: ' + (u.hwid || "none") + (u.expires_at ? " &bull; Expires: " + u.expires_at : "") + '</div>';
-        row.onclick = function() {
-          selectedUser = u;
-          $("selectedAccountCard").classList.remove("hidden");
-          $("selectedAccountInfo").textContent = (u.username || "") + " (" + (u.email || "") + ") • Current Plan: " + (u.plan || "Free") + " • HWID: " + (u.hwid || "none");
-          renderUsersList();
-        };
-        $("usersList").appendChild(row);
-      });
-    }
-
-    function loadUsers() {
-      api("/api/pass/users", { auth: true })
-        .then(function(r) { allUsers = r.users || []; renderUsersList(); })
-        .catch(function(e) { setMsg("trackStatusMsg", e.message, true); });
-    }
-
-    function applyUserPlan(remove) {
-      if (!selectedUser) return;
-      var body = remove
-        ? { identifier: selectedUser.username || selectedUser.email, plan: "Free", remove: true }
-        : { identifier: selectedUser.username || selectedUser.email, amount: Math.max(1, parseInt($("planAmount").value || "30", 10)), unit: $("planUnit").value };
-      api("/api/pass/users/plan", { method: "POST", auth: true, body: JSON.stringify(body) })
-        .then(function(r) { setMsg("trackStatusMsg", r.message || "Updated.", false); loadUsers(); })
-        .catch(function(e) { setMsg("trackStatusMsg", e.message, true); });
-    }
-
-    (function init() {
-      var saved = (getStore("zc_endpoint", "") || "").trim();
-      if (!saved || saved.indexOf("zencast.deadxhozta.org") !== -1 || saved.indexOf("127.0.0.1") !== -1) {
-        saved = DEFAULT_ENDPOINT;
-        setStore("zc_endpoint", saved);
-      }
-      $("endpointInput").value = saved;
-      $("endpointLabel").textContent = saved;
-      renderAccount();
-      testConnection();
-    })();
-  </script>
-</body>
-</html>
+      var deviceId = getDeviceId();
+      var isSignup = authMode === "signup";
+      var username = $("acctUsername").value.trim().toLowerCase();
+      var email = $("acctEmail").value.trim().toLowerCase(
