@@ -41,14 +41,14 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-zencast-pass-v2
+          key: gradle-${{ runner.os }}-zencast-pass-v3
 
       - name: Initialize Capacitor Android project
         run: |
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0 @capacitor/http@^6.0.0
+          npm install @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0
           cat > capacitor.config.json << 'EOF'
           {
             "appId": "org.deadxhozta.zencastpass",
@@ -79,15 +79,12 @@ jobs:
                   txt = txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
               app_manifest.write_text(txt, encoding="utf-8")
 
-          for plugin_dir in Path("node_modules/@capacitor").glob("*/android"):
-              gradle_file = plugin_dir / "build.gradle"
-              manifest_file = plugin_dir / "src/main/AndroidManifest.xml"
-              if not gradle_file.exists():
-                  continue
+          for gradle_file in Path("node_modules/@capacitor").glob("*/android/build.gradle"):
+              manifest_file = gradle_file.parent / "src/main/AndroidManifest.xml"
               gtxt = gradle_file.read_text(encoding="utf-8")
               if "namespace " in gtxt or "android {" not in gtxt:
                   continue
-              ns = "com.capacitorjs.plugins.http"
+              ns = f"com.capacitorjs.plugins.{gradle_file.parent.parent.name}"
               if manifest_file.exists():
                   m = re.search(r'package="([^"]+)"', manifest_file.read_text(encoding="utf-8"))
                   if m:
