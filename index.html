@@ -2,21 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ZenCast — Download</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>ZenCast</title>
   <style>
     :root {
       --bg: #0b0805;
-      --card: #17100a;
-      --card-inner: #120c07;
+      --surface: #17100a;
+      --surface-2: #120c07;
       --border: #2e1f14;
       --accent: #f97316;
-      --accent-hover: #fb923c;
       --text: #f8fafc;
       --muted: #cbd5e1;
-      --badge-bg: #26180d;
-      --badge-text: #fdba74;
       --ok: #6ee7b7;
+      --err: #fca5a5;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,22 +22,21 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 18px 16px 40px;
+      padding: 18px;
       line-height: 1.5;
     }
-    .wrap {
-      max-width: 680px;
+    .app {
+      max-width: 640px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
-    .topbar {
+    .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px 16px;
@@ -47,156 +44,169 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-weight: 800;
-      font-size: 20px;
-      letter-spacing: -0.02em;
+      font-size: 19px;
     }
     .brand img {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       object-fit: cover;
       border: 1px solid var(--border);
     }
-    .nav-btn {
-      text-decoration: none;
-      background: var(--accent);
-      color: #0b0805;
+    .pill {
+      font-size: 12px;
       font-weight: 700;
-      font-size: 14px;
-      padding: 10px 18px;
-      border-radius: 12px;
-    }
-    .hero {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px 20px;
-    }
-    .hero h1 {
-      margin: 0 0 8px;
-      font-size: 26px;
-      line-height: 1.2;
-    }
-    .hero p {
-      margin: 0 0 14px;
-      color: var(--muted);
-      font-size: 15px;
-    }
-    .api-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card-inner);
-      border: 1px solid var(--border);
+      padding: 6px 10px;
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       color: var(--ok);
     }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px 20px;
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
-    .tag {
-      align-self: flex-start;
-      background: var(--badge-bg);
-      border: 1px solid var(--border);
-      color: var(--badge-text);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      padding: 5px 12px;
-      border-radius: 999px;
-    }
-    .card h2 {
+    .card h1, .card h2 {
       margin: 0;
-      font-size: 22px;
+      font-size: 20px;
     }
-    .card p {
+    .muted {
       margin: 0;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14px;
     }
-    .size-box {
-      align-self: flex-start;
-      background: var(--card-inner);
+    label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
+      background: var(--surface-2);
       color: var(--text);
       font-size: 14px;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 10px;
     }
-    .dl-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button, .link-btn {
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
       text-decoration: none;
-      background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
-      color: #0b0805;
-      font-weight: 800;
-      font-size: 16px;
-      padding: 15px 18px;
-      border-radius: 14px;
-      transition: opacity 0.15s ease;
+      text-align: center;
     }
-    .dl-btn:hover { opacity: 0.92; }
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0805;
+      flex: 1;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .status-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
+  <div class="app">
+    <div class="header">
       <div class="brand">
-        <img src="/zencast_logo.png" alt="ZenCast" />
-        <span>ZenCast</span>
+        <img src="https://zen-casts.com/zencast_logo.png" alt="ZenCast" />
+        <span>ZenCast App</span>
       </div>
-      <a class="nav-btn" href="#downloads">Download</a>
-    </header>
+      <span class="pill" id="connPill">Connecting...</span>
+    </div>
 
-    <section class="hero">
-      <h1>Download ZenCast</h1>
-      <p>Available for Windows and Linux desktops, connected to your ZenCast Pass backend.</p>
-      <div class="api-pill" id="apiStatus">● Checking https://connect.zen-casts.com ...</div>
-    </section>
-
-    <main id="downloads" style="display:flex;flex-direction:column;gap:18px;">
-      <section class="card">
-        <span class="tag">WINDOWS • X64</span>
-        <h2>ZenCast for Windows</h2>
-        <p>Standalone Windows package with hidden background mirroring and 4K display controls.</p>
-        <div class="size-box" id="winSize">229.7 KB (235,194 bytes)</div>
-        <a class="dl-btn" href="/dl/windows" download="zencast windows.zip">Download Windows (.ZIP)</a>
-      </section>
-
-      <section class="card">
-        <span class="tag">LINUX • DESKTOP</span>
-        <h2>ZenCast for Linux</h2>
-        <p>Linux build with automatic ADB and display tool detection and smooth 4K controls.</p>
-        <div class="size-box" id="linSize">101.3 KB (103,781 bytes)</div>
-        <a class="dl-btn" href="/dl/linux" download="zencast linux.zip">Download for Linux (.ZIP)</a>
-      </section>
-    </main>
+    <div class="card">
+      <h1>Server &amp; Pass Connection</h1>
+      <p class="muted">Connected to your updated ZenCast domain.</p>
+      <label for="serverUrl">Backend Server URL</label>
+      <input id="serverUrl" type="url" value="https://connect.zen-casts.com" />
+      <div class="row">
+        <button class="btn-primary" id="saveAndTest" type="button">Save &amp; Test Connection</button>
+        <a class="btn-secondary link-btn" href="https://zen-casts.com" target="_blank" rel="noopener">Open Web Portal</a>
+      </div>
+      <div class="status-box" id="outputBox">Ready. Target host: https://connect.zen-casts.com</div>
+    </div>
   </div>
 
   <script>
-    (async function () {
-      const statusEl = document.getElementById("apiStatus");
+    const DEFAULT_SERVER = "https://connect.zen-casts.com";
+    const STORAGE_KEY = "zencast_server_url";
+
+    const inputEl = document.getElementById("serverUrl");
+    const pillEl = document.getElementById("connPill");
+    const outEl = document.getElementById("outputBox");
+    const btnEl = document.getElementById("saveAndTest");
+
+    function normalizeUrl(val) {
+      let u = (val || "").trim();
+      if (!u) return DEFAULT_SERVER;
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      return u.replace(/\/+$/, "");
+    }
+
+    async function checkHealth(baseUrl) {
+      pillEl.textContent = "Checking...";
+      pillEl.style.color = "#fdba74";
       try {
-        const res = await fetch("https://connect.zen-casts.com/api/pass/health", { cache: "no-store" });
-        statusEl.textContent = res.ok
-          ? "● Connected: https://connect.zen-casts.com"
-          : "● Server reachable (HTTP " + res.status + ")";
-      } catch (_) {
-        statusEl.textContent = "● Backend URL: https://connect.zen-casts.com";
+        const res = await fetch(baseUrl + "/api/pass/health", { cache: "no-store" });
+        const text = await res.text();
+        if (res.ok) {
+          pillEl.textContent = "Online";
+          pillEl.style.color = "#6ee7b7";
+          outEl.textContent = "Connected to " + baseUrl + "\n" + text;
+        } else {
+          pillEl.textContent = "HTTP " + res.status;
+          pillEl.style.color = "#fca5a5";
+          outEl.textContent = "Server responded with HTTP " + res.status + " from " + baseUrl + "\n" + text;
+        }
+      } catch (err) {
+        pillEl.textContent = "Offline";
+        pillEl.style.color = "#fca5a5";
+        outEl.textContent = "Could not reach " + baseUrl + "\nError: " + (err && err.message ? err.message : err);
       }
-    })();
+    }
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const initialUrl = normalizeUrl(saved || DEFAULT_SERVER);
+    localStorage.setItem(STORAGE_KEY, initialUrl);
+    inputEl.value = initialUrl;
+
+    btnEl.addEventListener("click", () => {
+      const nextUrl = normalizeUrl(inputEl.value);
+      inputEl.value = nextUrl;
+      localStorage.setItem(STORAGE_KEY, nextUrl);
+      checkHealth(nextUrl);
+    });
+
+    checkHealth(initialUrl);
   </script>
 </body>
 </html>
